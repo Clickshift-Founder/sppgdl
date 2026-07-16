@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, CSSProperties, ReactNode } from "react";
 
 // ═══════════════════════════════════════════════════════════════════════
-// SPPG DIGITAL LIBRARY — Full Build with Self-Service Admin Layer
+// SPPG DIGITAL SECRETARY — Full Build with Self-Service Admin Layer
 // ═══════════════════════════════════════════════════════════════════════
 
 // ─── TYPES ─────────────────────────────────────────────────────────────
@@ -58,6 +58,19 @@ interface SOP {
   description: string;
   lastUpdated: string;
 }
+
+interface Tool {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  icon: string;
+  category: string;
+}
+
+// ─── PLATFORM CREDENTIALS ──────────────────────────────────────────
+const PLATFORM_USERNAME = "technology@thesppg.org";
+const PLATFORM_PASSWORD = "PGgs$yob#aleRO@";
 
 // ─── DEPARTMENT PASSCODES ──────────────────────────────────────────────
 // Share each code with the respective department head
@@ -375,6 +388,14 @@ function useEvents() {
   useEffect(() => { setEvents(Storage.get("calendar_events") || SPPG_EVENTS); setLoaded(true); }, []);
   const saveEvents = useCallback((ev: SPPGEvent[]) => { setEvents(ev); Storage.set("calendar_events", ev); }, []);
   return { events, loaded, saveEvents };
+}
+
+function useTools() {
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setTools(Storage.get("platform_tools") || DEFAULT_TOOLS); setLoaded(true); }, []);
+  const saveTools = useCallback((t: Tool[]) => { setTools(t); Storage.set("platform_tools", t); }, []);
+  return { tools, loaded, saveTools };
 }
 
 // ─── SMALL COMPONENTS ──────────────────────────────────────────────────
@@ -707,6 +728,39 @@ function EventEditorModal({ open, onClose, event, onSave }: { open: boolean; onC
 }
 
 const TYPE_COLORS: Record<string, string> = { statutory: "#0A84FF", flagship: "#FF453A", deadline: "#FF9F0A", internal: "#30D158", recurring: "#BF5AF2", emergency: "#FF2D55" };
+
+
+// ─── TOOL EDITOR ───────────────────────────────────────────────────
+
+function ToolEditorModal({ open, onClose, tool, onSave }: { open: boolean; onClose: () => void; tool: Tool | null; onSave: (t: Tool) => void; }) {
+  const [f, sF] = useState<Tool>({ id: "", name: "", url: "", description: "", icon: "🔧", category: "Other" });
+  useEffect(() => { if (tool) sF({ ...tool }); else sF({ id: "", name: "", url: "", description: "", icon: "🔧", category: "Other" }); }, [tool, open]);
+  const u = (p: Partial<Tool>) => sF(x => ({ ...x, ...p }));
+  const save = () => { if (!f.name.trim() || !f.url.trim()) return; onSave({ ...f, id: tool?.id || `t_${Date.now()}` }); onClose(); };
+  const iconOptions = ["🔧","🎓","📊","✉️","📹","💳","📁","🎨","🌐","💬","📡","🤖","📋","🔗","⚙️","🛠️","📱","🖥️","🔒","📈"];
+  const catOptions = ["Learning","Database","Communication","Finance","Collaboration","Design","Infrastructure","Analytics","Other"];
+  return (
+    <Modal open={open} onClose={onClose} title={tool ? "Edit Tool" : "Add Tool"} width={500}>
+      <InputField label="Tool Name" value={f.name} onChange={v => u({ name: v })} placeholder="e.g., Notion" />
+      <InputField label="URL" value={f.url} onChange={v => u({ url: v })} placeholder="https://…" />
+      <div style={{ marginBottom: 14 }}>
+        <label style={{ display: "block", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 600, color: "#5a554e", marginBottom: 5 }}>Description</label>
+        <textarea value={f.description} onChange={e => u({ description: e.target.value })} placeholder="What is this tool used for at SPPG?" rows={2} style={{ width: "100%", padding: "10px 14px", borderRadius: 10, border: "1px solid #d0ccc7", fontFamily: "'DM Sans'", fontSize: 13, background: "#faf9f7", resize: "vertical" }} />
+      </div>
+      <div style={{ marginBottom: 14 }}>
+        <label style={{ display: "block", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 600, color: "#5a554e", marginBottom: 5 }}>Icon</label>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {iconOptions.map(ic => <button key={ic} onClick={() => u({ icon: ic })} style={{ width: 36, height: 36, borderRadius: 8, border: f.icon === ic ? "2px solid #0A84FF" : "1px solid #d0ccc7", background: f.icon === ic ? "#ddf4ff" : "#fff", fontSize: 18, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{ic}</button>)}
+        </div>
+      </div>
+      <SelectField label="Category" value={f.category} onChange={v => u({ category: v })} options={catOptions.map(c => ({ value: c, label: c }))} />
+      <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+        <Btn onClick={onClose}>Cancel</Btn>
+        <Btn onClick={save} bg="#0A84FF" color="#fff" disabled={!f.name.trim() || !f.url.trim()}>{tool ? "Save" : "Add"}</Btn>
+      </div>
+    </Modal>
+  );
+}
 
 // ─── CALENDAR ──────────────────────────────────────────────────────────
 
@@ -1188,6 +1242,90 @@ function DepartmentLibrary({ deptKey, onBack }: { deptKey: string; onBack: () =>
 }
 
 
+
+// ─── TOOLS HUB ─────────────────────────────────────────────────────
+
+function ToolsHub({ tools, saveTools }: { tools: Tool[]; saveTools: (t: Tool[]) => void }) {
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [editTool, setEditTool] = useState<Tool | null>(null);
+  const [showEditor, setShowEditor] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [filterCat, setFilterCat] = useState("all");
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2500); };
+
+  const saveTool = (t: Tool) => {
+    const i = tools.findIndex(x => x.id === t.id);
+    if (i >= 0) { const u = [...tools]; u[i] = t; saveTools(u); }
+    else saveTools([...tools, t]);
+    flash(i >= 0 ? "Tool updated" : "Tool added");
+  };
+  const delTool = (id: string) => { saveTools(tools.filter(t => t.id !== id)); flash("Removed"); };
+
+  const categories = [...new Set(tools.map(t => t.category))];
+  const filtered = filterCat === "all" ? tools : tools.filter(t => t.category === filterCat);
+
+  return (
+    <div>
+      {toast && <div style={{ position: "fixed", bottom: 24, right: 24, zIndex: 2000, padding: "12px 24px", background: "#1a1714", color: "#fff", borderRadius: 12, fontFamily: "'DM Sans'", fontSize: 13, fontWeight: 600, boxShadow: "0 8px 32px rgba(0,0,0,0.2)" }}>✓ {toast}</div>}
+      <PasscodeModal open={showPass} onClose={() => setShowPass(false)} deptKey="technology" onSuccess={() => { setIsAdmin(true); setShowPass(false); }} label="Tools Admin (Technology)" />
+      <ToolEditorModal open={showEditor} onClose={() => { setShowEditor(false); setEditTool(null); }} tool={editTool} onSave={saveTool} />
+
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 24, flexWrap: "wrap", gap: 12 }}>
+        <div>
+          <h2 style={{ fontFamily: "'Instrument Serif', serif", fontSize: 28, margin: "0 0 6px" }}>SPPG Toolbox</h2>
+          <p style={{ fontFamily: "'DM Sans'", fontSize: 14, color: "#7a756e", margin: 0 }}>All the platforms and tools SPPG uses for day-to-day operations.</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          {isAdmin && <Btn onClick={() => { setEditTool(null); setShowEditor(true); }} bg="#0A84FF" color="#fff" small>+ Add Tool</Btn>}
+          {!isAdmin ? (
+            <button onClick={() => setShowPass(true)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 20, background: "#1a1714", color: "#e8e4df", border: "none", cursor: "pointer", fontFamily: "'DM Sans'", fontSize: 11, fontWeight: 600 }}>🔐 Manage Tools</button>
+          ) : (
+            <button onClick={() => setIsAdmin(false)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 14px", borderRadius: 20, background: "#dafbe1", color: "#1a7f37", border: "none", cursor: "pointer", fontFamily: "'DM Sans'", fontSize: 11, fontWeight: 600 }}>✓ Admin Mode — Lock</button>
+          )}
+        </div>
+      </div>
+
+      {/* Category filter */}
+      <div style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
+        <button onClick={() => setFilterCat("all")} style={{ padding: "6px 14px", borderRadius: 20, border: filterCat === "all" ? "2px solid #1a1714" : "1px solid #d0ccc7", background: filterCat === "all" ? "#1a1714" : "#fff", color: filterCat === "all" ? "#fff" : "#5a554e", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>All ({tools.length})</button>
+        {categories.map(cat => {
+          const count = tools.filter(t => t.category === cat).length;
+          return <button key={cat} onClick={() => setFilterCat(cat)} style={{ padding: "6px 14px", borderRadius: 20, border: filterCat === cat ? "2px solid #1a1714" : "1px solid #d0ccc7", background: filterCat === cat ? "#1a1714" : "#fff", color: filterCat === cat ? "#fff" : "#5a554e", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 500, cursor: "pointer" }}>{cat} ({count})</button>;
+        })}
+      </div>
+
+      {/* Tools grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
+        {filtered.map(tool => (
+          <div key={tool.id} style={{ background: "#fff", borderRadius: 16, border: "1px solid #e8e4df", overflow: "hidden", transition: "all 0.2s ease", position: "relative" }}>
+            <a href={tool.url} target="_blank" rel="noreferrer" style={{ display: "block", padding: "20px 18px", textDecoration: "none" }}>
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, background: "#f5f3f0", flexShrink: 0 }}>{tool.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <h4 style={{ margin: 0, fontFamily: "'DM Sans'", fontSize: 14, fontWeight: 700, color: "#1a1714" }}>{tool.name}</h4>
+                    <Badge color="#0550ae" bg="#ddf4ff">{tool.category}</Badge>
+                  </div>
+                  <p style={{ margin: 0, fontFamily: "'DM Sans'", fontSize: 12, color: "#7a756e", lineHeight: 1.5 }}>{tool.description}</p>
+                </div>
+                <span style={{ fontFamily: "'DM Sans'", fontSize: 12, color: "#0A84FF", fontWeight: 600, flexShrink: 0 }}>↗</span>
+              </div>
+            </a>
+            {isAdmin && (
+              <div style={{ padding: "0 18px 14px", display: "flex", gap: 4 }}>
+                <button onClick={() => { setEditTool(tool); setShowEditor(true); }} style={{ background: "none", border: "1px solid #e8e4df", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontSize: 11, fontFamily: "'DM Sans'" }}>✏️ Edit</button>
+                <button onClick={() => delTool(tool.id)} style={{ background: "none", border: "1px solid #ffebe9", borderRadius: 6, padding: "4px 10px", cursor: "pointer", fontSize: 11, fontFamily: "'DM Sans'", color: "#cf222e" }}>🗑️ Remove</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {filtered.length === 0 && <div style={{ textAlign: "center", padding: 40, color: "#9a958e", fontFamily: "'DM Sans'", fontSize: 14 }}>No tools in this category.</div>}
+    </div>
+  );
+}
+
 // ─── SOPs HUB (public, read-only) ─────────────────────────────────────
 
 function SOPsHub() {
@@ -1283,15 +1421,147 @@ function ExperienceLeadDashboard({ events, saveEvents, onBack }: { events: SPPGE
   );
 }
 
+
+// ─── LOGIN GATE ────────────────────────────────────────────────────
+
+function LoginGate({ onLogin }: { onLogin: () => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [showPw, setShowPw] = useState(false);
+
+  const handleLogin = () => {
+    if (username === PLATFORM_USERNAME && password === PLATFORM_PASSWORD) {
+      if (typeof window !== "undefined") sessionStorage.setItem("sppg_auth", "true");
+      onLogin();
+    } else {
+      setError(true);
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => { if (e.key === "Enter") handleLogin(); };
+
+  return (
+    <div style={{
+      minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center",
+      background: "linear-gradient(160deg, #1a1714 0%, #2a2520 40%, #1a1714 100%)",
+      fontFamily: "'DM Sans', sans-serif", padding: 24,
+    }}>
+      <div className="slide-up" style={{
+        width: "100%", maxWidth: 420, background: "#fff", borderRadius: 24,
+        boxShadow: "0 32px 80px rgba(0,0,0,0.3)", overflow: "hidden",
+      }}>
+        {/* Header with logo */}
+        <div style={{
+          padding: "36px 36px 24px", textAlign: "center",
+          background: "linear-gradient(160deg, #f5f3f0, #fff)",
+          borderBottom: "1px solid #e8e4df",
+        }}>
+          <img src="/sppg-logo.jpg" alt="SPPG" style={{ height: 60, marginBottom: 16, objectFit: "contain" }} />
+          <h1 style={{
+            fontFamily: "'Instrument Serif', serif", fontSize: 26, color: "#1a1714",
+            margin: "0 0 4px", letterSpacing: -0.3,
+          }}>Digital Secretary</h1>
+          <p style={{ fontFamily: "'DM Sans'", fontSize: 13, color: "#9a958e", margin: 0 }}>
+            Internal Operations Hub
+          </p>
+        </div>
+
+        {/* Login form */}
+        <div style={{ padding: "28px 36px 36px" }}>
+          <div style={{ transform: shake ? "translateX(-6px)" : "none", transition: "transform 0.1s ease" }}>
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: "block", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 600, color: "#5a554e", marginBottom: 6 }}>Email</label>
+              <input
+                type="email" value={username} onChange={e => { setUsername(e.target.value); setError(false); }}
+                onKeyDown={handleKeyDown}
+                placeholder="your@email.com"
+                style={{
+                  width: "100%", padding: "12px 16px", borderRadius: 12,
+                  border: error ? "1px solid #cf222e" : "1px solid #d0ccc7",
+                  fontFamily: "'DM Sans'", fontSize: 14, background: "#faf9f7",
+                  outline: "none", transition: "all 0.15s ease",
+                }}
+              />
+            </div>
+            <div style={{ marginBottom: 8 }}>
+              <label style={{ display: "block", fontFamily: "'DM Sans'", fontSize: 12, fontWeight: 600, color: "#5a554e", marginBottom: 6 }}>Password</label>
+              <div style={{ position: "relative" }}>
+                <input
+                  type={showPw ? "text" : "password"} value={password}
+                  onChange={e => { setPassword(e.target.value); setError(false); }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Enter password"
+                  style={{
+                    width: "100%", padding: "12px 44px 12px 16px", borderRadius: 12,
+                    border: error ? "1px solid #cf222e" : "1px solid #d0ccc7",
+                    fontFamily: "'DM Sans'", fontSize: 14, background: "#faf9f7",
+                    outline: "none", transition: "all 0.15s ease",
+                  }}
+                />
+                <button onClick={() => setShowPw(!showPw)} style={{
+                  position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
+                  background: "none", border: "none", cursor: "pointer", fontSize: 16,
+                  color: "#9a958e", padding: 0,
+                }}>{showPw ? "🙈" : "👁️"}</button>
+              </div>
+            </div>
+          </div>
+
+          {error && (
+            <p style={{ fontFamily: "'DM Sans'", fontSize: 12, color: "#cf222e", margin: "8px 0 0" }}>
+              Invalid credentials. Please try again.
+            </p>
+          )}
+
+          <button onClick={handleLogin} style={{
+            width: "100%", padding: "13px 20px", borderRadius: 12, border: "none",
+            background: "#1a1714", color: "#fff", fontFamily: "'DM Sans'",
+            fontSize: 14, fontWeight: 600, cursor: "pointer", marginTop: 20,
+            transition: "all 0.2s ease",
+          }}>Sign In</button>
+
+          <p style={{
+            fontFamily: "'DM Sans'", fontSize: 11, color: "#b5b0a9", margin: "20px 0 0",
+            textAlign: "center", lineHeight: 1.6,
+          }}>
+            Access is restricted to authorized SPPG staff only.
+            <br />Contact the Technology department for credentials.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── MAIN APP ──────────────────────────────────────────────────────────
 
 export default function SPPGDigitalLibrary() {
+  const [authed, setAuthed] = useState(false);
+
+  // Check session on mount
+  useEffect(() => {
+    if (typeof window !== "undefined" && sessionStorage.getItem("sppg_auth") === "true") {
+      setAuthed(true);
+    }
+  }, []);
+
+  if (!authed) return <LoginGate onLogin={() => setAuthed(true)} />;
+
+  return <SPPGMain />;
+}
+
+function SPPGMain() {
   const [view, setView] = useState("home");
   const [selDept, setSelDept] = useState<string | null>(null);
   const [gSearch, setGSearch] = useState("");
   const [section, setSection] = useState("departments");
   const [allRes, setAllRes] = useState<Record<string, Resource[]>>({});
   const { events, saveEvents } = useEvents();
+  const { tools, saveTools } = useTools();
   const [isExpLead, setIsExpLead] = useState(false);
   const [showExpPass, setShowExpPass] = useState(false);
 
@@ -1315,14 +1585,15 @@ export default function SPPGDigitalLibrary() {
       <div style={{ background: "#1a1714", padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 56, position: "sticky", top: 0, zIndex: 100 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div onClick={goHome} style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #FF9F0A, #FF453A)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16 }}>📚</div>
-            <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: 19, color: "#fff" }}>SPPG Digital Library</span>
+            <img src="/sppg-logo.jpg" alt="SPPG" style={{ height: 32, borderRadius: 6, objectFit: "contain" }} />
+            <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: 19, color: "#fff" }}>SPPG Digital Secretary</span>
           </div>
           <div style={{ width: 1, height: 22, background: "#3a3530", margin: "0 6px" }} />
-          <span style={{ fontFamily: "'DM Sans'", fontSize: 10, color: "#7a756e", fontWeight: 500, letterSpacing: 0.5, textTransform: "uppercase" }}>Internal Resource Hub</span>
+          <span style={{ fontFamily: "'DM Sans'", fontSize: 10, color: "#7a756e", fontWeight: 500, letterSpacing: 0.5, textTransform: "uppercase" }}>Internal Operations Hub</span>
         </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <div style={{ position: "relative" }}>
-          <input type="text" placeholder="Search all libraries…" value={gSearch} onChange={(e) => setGSearch(e.target.value)} style={{ width: 260, padding: "7px 14px 7px 32px", borderRadius: 10, border: "1px solid #3a3530", background: "#2a2520", color: "#e8e4df", fontFamily: "'DM Sans'", fontSize: 13, outline: "none" }} />
+          <input type="text" placeholder="Search…" value={gSearch} onChange={(e) => setGSearch(e.target.value)} style={{ width: 260, padding: "7px 14px 7px 32px", borderRadius: 10, border: "1px solid #3a3530", background: "#2a2520", color: "#e8e4df", fontFamily: "'DM Sans'", fontSize: 13, outline: "none" }} />
           <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", fontSize: 13, opacity: 0.4 }}>🔍</span>
           {searchRes.length > 0 && (
             <div style={{ position: "absolute", top: "100%", left: 0, right: 0, marginTop: 4, background: "#fff", borderRadius: 12, border: "1px solid #e8e4df", boxShadow: "0 12px 40px rgba(0,0,0,0.15)", maxHeight: 360, overflowY: "auto", zIndex: 200 }}>
@@ -1338,6 +1609,8 @@ export default function SPPGDigitalLibrary() {
               ))}
             </div>
           )}
+        </div>
+        <button onClick={() => { if (typeof window !== "undefined") { sessionStorage.removeItem("sppg_auth"); window.location.reload(); } }} style={{ background: "none", border: "1px solid #3a3530", borderRadius: 8, padding: "6px 12px", fontFamily: "'DM Sans'", fontSize: 11, fontWeight: 500, color: "#9a958e", cursor: "pointer", whiteSpace: "nowrap" }}>Sign out</button>
         </div>
       </div>
 
@@ -1363,6 +1636,7 @@ export default function SPPGDigitalLibrary() {
           <div style={{ padding: "0 14px" }}>
             <p style={{ fontFamily: "'DM Sans'", fontSize: 10, fontWeight: 700, color: "#9a958e", textTransform: "uppercase", letterSpacing: 1.2, margin: "0 0 8px", padding: "0 4px" }}>Quick Access</p>
             {[
+              { icon: "🛠️", label: "Toolbox", s: "tools" },
               { icon: "📋", label: "All SOPs", s: "sops" },
               { icon: "📹", label: "All Zoom Links", s: "zoom" },
               { icon: "🎥", label: "Zoom Recordings", s: "recordings" },
@@ -1403,7 +1677,7 @@ export default function SPPGDigitalLibrary() {
           ) : (
             <div className="fade-in">
               <div style={{ marginBottom: 28 }}>
-                <h1 style={{ fontFamily: "'Instrument Serif', serif", fontSize: 36, margin: "0 0 6px", letterSpacing: -0.5 }}>Digital Library</h1>
+                <h1 style={{ fontFamily: "'Instrument Serif', serif", fontSize: 36, margin: "0 0 6px", letterSpacing: -0.5 }}>Digital Secretary</h1>
                 <p style={{ fontFamily: "'DM Sans'", fontSize: 14, color: "#7a756e", margin: 0 }}>Your centralized hub for documents, links, recordings, and resources across SPPG.</p>
               </div>
 
@@ -1412,7 +1686,7 @@ export default function SPPGDigitalLibrary() {
                   { l: "Departments", v: "7", i: "🏢", c: "#0A84FF" },
                   { l: "Resources", v: String(Object.values(allRes).flat().length), i: "📄", c: "#30D158" },
                   { l: "Zoom Rooms", v: String(Object.values(DEFAULT_ZOOM).flatMap((a) => a.links).length), i: "📹", c: "#BF5AF2" },
-                  { l: "Events", v: String(events.length), i: "📅", c: "#FF9F0A" },
+                  { l: "Tools", v: String(tools.length), i: "🛠️", c: "#FF9F0A" },
                 ].map((s, i) => (
                   <div key={i} style={{ background: "#fff", borderRadius: 14, padding: "16px 18px", border: "1px solid #e8e4df" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
@@ -1449,6 +1723,10 @@ export default function SPPGDigitalLibrary() {
                     ))}
                   </div>
                 </>
+              )}
+
+              {section === "tools" && (
+                <><div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}><div /><Btn onClick={() => setSection("departments")} small>← Back</Btn></div><ToolsHub tools={tools} saveTools={saveTools} /></>
               )}
 
               {section === "sops" && (

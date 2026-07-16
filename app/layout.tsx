@@ -2,17 +2,12 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SPPG Digital Library — Internal Resource Hub",
-  description:
-    "Centralized resource hub for the School of Politics, Policy & Governance. Access documents, Zoom links, recordings, and department resources.",
+  title: "SPPG Digital Secretary — Internal Operations Hub",
+  description: "Centralized operations hub for the School of Politics, Policy & Governance.",
   icons: { icon: "/favicon.ico" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>{children}</body>

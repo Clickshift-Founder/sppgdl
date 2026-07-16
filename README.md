@@ -1,6 +1,6 @@
-# SPPG Digital Library
+# SPPG Digital Secretary
 
-Internal resource hub for the School of Politics, Policy & Governance.
+Internal operations hub for the School of Politics, Policy & Governance.
 
 ## Quick Deploy to Vercel
 
@@ -23,12 +23,13 @@ Open [http://localhost:3000](http://localhost:3000)
 ```
 sppg-digital-library/
 ├── app/
-│   ├── globals.css          # Global styles + fonts
-│   ├── layout.tsx           # Root layout with metadata
-│   └── page.tsx             # Main page (imports SPPGLibrary)
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
 ├── components/
-│   └── SPPGLibrary.tsx      # The entire library application
-├── public/                  # Static assets (add favicon here)
+│   └── SPPGLibrary.tsx      # The entire application
+├── public/
+│   └── sppg-logo.jpg        # SPPG logo
 ├── .gitignore
 ├── next.config.js
 ├── package.json
@@ -36,11 +37,20 @@ sppg-digital-library/
 └── README.md
 ```
 
-## Passcodes
+## Platform Login
 
-### Department Admin Passcodes
+The entire platform is behind a login gate.
 
-Share each code **only** with the respective department head.
+| Field    | Value                     |
+|----------|---------------------------|
+| Username | `technology@thesppg.org`  |
+| Password | `PGgs$yob#aleRO@`         |
+
+Session persists until the browser tab is closed or the user clicks "Sign out."
+
+To change credentials, edit `PLATFORM_USERNAME` and `PLATFORM_PASSWORD` in `components/SPPGLibrary.tsx`.
+
+## Department Admin Passcodes
 
 | Department              | Passcode         |
 |------------------------|------------------|
@@ -52,81 +62,26 @@ Share each code **only** with the respective department head.
 | Public Leaders Network | `PLN-SPPG-2026` |
 | EA to the CEO          | `CEX-SPPG-2026` |
 
-### Experience Lead Passcode
+## Experience Lead Passcode
 
-| Role                   | Passcode         |
-|------------------------|------------------|
-| Experience Lead        | `EXL-SPPG-2026` |
+| Role             | Passcode         |
+|------------------|------------------|
+| Experience Lead  | `EXL-SPPG-2026` |
 
-### How Department Admin Works
+## Toolbox (Technology-managed)
 
-1. Navigate to any department
-2. Click the **🔐 Admin** button (top-right of department header)
-3. Enter the department passcode
-4. Admin panel unlocks with an **⚙ Admin** tab
-5. From there, departments can:
-   - **Add / Edit / Delete resources** (documents, links, templates, etc.)
-   - **Add / Edit / Delete SOPs** (Standard Operating Procedures)
-   - **Change visibility** (Public / Internal / Restricted) per resource
-   - **Pin / Unpin** resources to the top
-   - **Add / Edit / Delete Zoom links** (for departments with Zoom accounts)
-   - **Update Google Drive recording links**
-6. Click **Lock** to exit admin mode
-
-### How Experience Lead Works
-
-1. Click **🎯 Experience Lead** in the sidebar (under "Special Access")
-2. Enter the Experience Lead passcode
-3. Access three tabs:
-   - **📅 Calendar** — Interactive calendar with ability to **add new events** (click "+ Event") and **click any event to edit it**. Supports event types: Statutory, Flagship, Deadline, Internal, Recurring, Emergency.
-   - **📋 Events** — Full event list with add/edit/delete for each event
-   - **📋 All SOPs** — Bird's-eye view of every department's SOPs
-4. Once unlocked, the Experience Lead can return to this view anytime from the sidebar without re-entering the passcode (for that session)
-
-### How SOPs Work
-
-- Every department has a dedicated **SOPs tab** visible to everyone (no passcode needed)
-- SOPs are always public — they cannot be hidden or restricted
-- The sidebar has an **"All SOPs"** quick access link showing every department's SOPs in one view
-- Department admins manage their own SOPs through the Admin panel
-- The Experience Lead and CEO can browse all SOPs from the Experience Lead dashboard or the "All SOPs" hub
-
-### Changing Passcodes
-
-Passcodes are stored in `components/SPPGLibrary.tsx`:
-- Department codes: `DEPT_PASSCODES` object
-- Experience Lead code: `EXPERIENCE_LEAD_PASSCODE` constant
-Edit and redeploy to change.
-
-## Data Persistence
-
-Currently uses **localStorage** — data persists per browser.
-This is suitable for an internal tool where departments occasionally update links.
-
-### Upgrading to a Database (Future)
-
-When ready, swap the `Storage` object in `SPPGLibrary.tsx` with calls to:
-- **Supabase** (free tier, recommended) — PostgreSQL with REST API
-- **Firebase Realtime Database** — simple key-value storage
-- **Vercel KV** — Redis-based, built into Vercel
-
-The `Storage` abstraction makes this a ~20-line change.
+The Toolbox tab lists all platforms and tools SPPG uses. Only the Technology department can add/edit/remove tools using the Technology admin passcode (`HLE-SPPG-2026`).
 
 ## Features
 
+- **Platform login gate** with SPPG branding and logo
+- **SPPG Toolbox** — managed by Technology, visible to all
 - 7 department libraries with compartmentalized access
-- **SOPs section per department** — always public, accessible to everyone (CEO, Experience Lead, all staff)
-- **All SOPs hub** — consolidated view of every department's SOPs in one page
-- **Experience Lead role** with dedicated passcode:
-  - Calendar management (add/edit/delete events including emergency events)
-  - Full event list with CRUD operations
-  - Bird's-eye SOP oversight across all departments
-- Restricted departments (Finance, EA to CEO) with gate + public file viewing
-- Self-service admin panel per department (no code changes needed for day-to-day updates)
-- Zoom link management with availability schedules
-- Google Drive recording links organized by Zoom host account
-- SPPG calendar with statutory, flagship, deadline, internal, recurring, and emergency events
-- Global search across all department resources
-- Resource filtering by type and keyword
-- Pin important resources to the top
-- Visibility controls (Public / Internal / Restricted)
+- SOPs per department (always public)
+- Experience Lead dashboard with calendar + event management
+- Self-service admin per department
+- Zoom link management with availability
+- Google Drive recording links
+- SPPG calendar with emergency event support
+- Global search, pinning, visibility controls
+- Sign out button in navbar
