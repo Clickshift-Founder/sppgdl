@@ -335,6 +335,22 @@ const SPPG_EVENTS: SPPGEvent[] = [
   { id: "e16", date: "2026-12-05", title: "Student Town Hall", dept: "sao", type: "recurring" },
 ];
 
+// ─── DEFAULT TOOLS ─────────────────────────────────────────────────
+// Managed by Technology department via admin passcode
+
+const DEFAULT_TOOLS: Tool[] = [
+  { id: "t1", name: "Thinkific", url: "https://thesppg.thinkific.com/manage", description: "Learning management system for course content, student enrollment, and academic delivery", icon: "🎓", category: "Learning" },
+  { id: "t2", name: "Airtable", url: "https://airtable.com", description: "Database platform for applicant tracking, student records, and operational workflows", icon: "📊", category: "Database" },
+  { id: "t3", name: "Mailchimp", url: "https://mailchimp.com", description: "Email marketing and campaign management for admissions, events, and newsletters", icon: "✉️", category: "Communication" },
+  { id: "t4", name: "Zoom", url: "https://zoom.us", description: "Video conferencing for webinars, classes, town halls, and events", icon: "📹", category: "Communication" },
+  { id: "t5", name: "Paystack", url: "https://dashboard.paystack.com", description: "Payment gateway for tuition processing and financial transactions", icon: "💳", category: "Finance" },
+  { id: "t6", name: "Google Workspace", url: "https://workspace.google.com", description: "Email, Drive, Docs, and Calendar for internal collaboration and file storage", icon: "📁", category: "Collaboration" },
+  { id: "t7", name: "Canva", url: "https://canva.com", description: "Design tool for flyers, social media graphics, and event promotional materials", icon: "🎨", category: "Design" },
+  { id: "t8", name: "Vercel", url: "https://vercel.com", description: "Hosting platform for SPPG websites and web applications", icon: "🌐", category: "Infrastructure" },
+  { id: "t9", name: "Telegram", url: "https://web.telegram.org", description: "Messaging platform for student communities, announcements, and support channels", icon: "💬", category: "Communication" },
+  { id: "t10", name: "Starlink", url: "#", description: "Satellite internet backup for campus connectivity and event streaming", icon: "📡", category: "Infrastructure" },
+];
+
 // ─── HOOKS ─────────────────────────────────────────────────────────────
 
 function useDeptData(deptKey: string | null) {
