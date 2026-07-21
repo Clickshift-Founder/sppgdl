@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, CSSProperties, ReactNode } from "react";
 
 // ═══════════════════════════════════════════════════════════════════════
-// SPPG DIGITAL SECRETARY — Full Build with Self-Service Admin Layer
+// SPPG DIGITAL SECRETARIAT — Full Build with Self-Service Admin Layer
 // ═══════════════════════════════════════════════════════════════════════
 
 // ─── TYPES ─────────────────────────────────────────────────────────────
@@ -1480,7 +1480,7 @@ function LoginGate({ onLogin }: { onLogin: () => void }) {
           <h1 style={{
             fontFamily: "'Instrument Serif', serif", fontSize: 26, color: "#1a1714",
             margin: "0 0 4px", letterSpacing: -0.3,
-          }}>Digital Secretary</h1>
+          }}>Digital Secretariat</h1>
           <p style={{ fontFamily: "'DM Sans'", fontSize: 13, color: "#9a958e", margin: 0 }}>
             Internal Operations Hub
           </p>
@@ -1602,7 +1602,7 @@ function SPPGMain() {
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div onClick={goHome} style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
             <img src="/sppg-logo.jpg" alt="SPPG" style={{ height: 32, borderRadius: 6, objectFit: "contain" }} />
-            <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: 19, color: "#fff" }}>SPPG Digital Secretary</span>
+            <span style={{ fontFamily: "'Instrument Serif', serif", fontSize: 19, color: "#fff" }}>SPPG Digital Secretariat</span>
           </div>
           <div style={{ width: 1, height: 22, background: "#3a3530", margin: "0 6px" }} />
           <span style={{ fontFamily: "'DM Sans'", fontSize: 10, color: "#7a756e", fontWeight: 500, letterSpacing: 0.5, textTransform: "uppercase" }}>Internal Operations Hub</span>
@@ -1693,7 +1693,7 @@ function SPPGMain() {
           ) : (
             <div className="fade-in">
               <div style={{ marginBottom: 28 }}>
-                <h1 style={{ fontFamily: "'Instrument Serif', serif", fontSize: 36, margin: "0 0 6px", letterSpacing: -0.5 }}>Digital Secretary</h1>
+                <h1 style={{ fontFamily: "'Instrument Serif', serif", fontSize: 36, margin: "0 0 6px", letterSpacing: -0.5 }}>Digital Secretariat</h1>
                 <p style={{ fontFamily: "'DM Sans'", fontSize: 14, color: "#7a756e", margin: 0 }}>Your centralized hub for documents, links, recordings, and resources across SPPG.</p>
               </div>
 
