@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SPPG Digital Secretary — Internal Operations Hub",
+  title: "SPPG Digital Secretariat — Internal Operations Hub",
   description: "Centralized operations hub for the School of Politics, Policy & Governance.",
   icons: { icon: "/favicon.ico" },
 };
